@@ -1,7 +1,8 @@
 """Der CLI-Orchestrator des Browserlaufs (Padua-UX-Simulation, 2026-10-03):
 bindet die Teile aus Task 1-10 zu EINEM Lauf zusammen -- eine Opus-Persona
-bedient die echte Webseite in einem echten, headless Chromium, Phase fuer
-Phase, bis ``bis_phase`` erreicht ist oder die Persona aufgibt.
+bedient die echte Webseite in einem echten, headless Browser (Chromium per
+Vorgabe, ``--engine`` waehlt firefox/webkit -- t_ab192c5f, siehe ``ENGINES``),
+Phase fuer Phase, bis ``bis_phase`` erreicht ist oder die Persona aufgibt.
 
 ``fuehre_lauf`` ist die Engine (von einem echten oder einem Attrappen-Stack
 aufrufbar, siehe ``tests/test_browser_lauf.py``), ``main()`` ist der duenne
@@ -32,6 +33,19 @@ except (ImportError, ModuleNotFoundError):
     # Fallback bei Playwright-Import-Fehler (z.B. Greenlet-Kompatibilitätsproblem)
     # Dies erlaubt Tests ohne Playwright-Abhängigkeit, z.B. _app_commit
     PlaywrightError = Exception
+
+# t_ab192c5f (skill web-ui-testing): drei Engines standardmaessig fuer jede Web-UI.
+# Gilt hier fuer den Beobachter-Browser und den textgetriebenen (nicht-stationen)
+# Persona-Browser -- der audiogetriebene Stationen-Persona-Browser bleibt
+# Chromium-only (``browser_probe.chromium_argumente``, Chromiums
+# ``--use-file-for-fake-audio-capture`` hat keine Firefox/WebKit-Entsprechung).
+ENGINES = ("chromium", "firefox", "webkit")
+
+
+def _launch_engine(p, engine: str, **kwargs):
+    if engine not in ENGINES:
+        raise ValueError(f"unknown engine {engine!r}, expected one of {ENGINES}")
+    return getattr(p, engine).launch(**kwargs)
 
 from interview_theater import phasen
 from simulation import (
@@ -1633,6 +1647,10 @@ def main() -> None:
     zerleger.add_argument("--szene-modell", default=None, metavar="NAME",
                           help="setzt IT_SZENE_MODELL im Bot-Wrapper NACH der Env-Datei "
                                "(z. B. claude-sonnet-5 wie live); Vorgabe: unveraendert")
+    zerleger.add_argument("--engine", choices=ENGINES, default="chromium",
+                          help="Engine fuer Beobachter- und (im Nicht-Stationen-Modus) "
+                               "Persona-Browser; der audiogetriebene Stationen-Persona-"
+                               "Browser bleibt immer Chromium (Vorgabe: chromium)")
     argumente = zerleger.parse_args()
     if argumente.szene_modell is not None:
         try:
@@ -1706,7 +1724,7 @@ def main() -> None:
                     arbeitsordner=lauf_verzeichnis)
 
             with sync_playwright() as p:
-                beobachter_browser = p.chromium.launch()
+                beobachter_browser = _launch_engine(p, argumente.engine)
                 beobachter = Beobachter.oeffne(beobachter_browser,
                                                f"{stack.web_basis}/g/{stack.token}")
                 geraet_profil = (
@@ -1767,7 +1785,7 @@ def main() -> None:
                 beobachter_browser.close()
         else:
             with sync_playwright() as p:
-                browser = p.chromium.launch()
+                browser = _launch_engine(p, argumente.engine)
                 geraet_profil = (
                     {**p.devices["iPhone 13"]} if argumente.geraet == "handy"
                     else {"viewport": {"width": 1440, "height": 900}}

@@ -2089,3 +2089,43 @@ def test_wartschritte_zaehlen_nur_halb_gegen_das_budget(stack, tmp_path):
             persona_name="priya", stationen=(station,), lauf_verzeichnis=tmp_path / "l")
         browser.close()
     assert ergebnis["stationen_ergebnisse"][0]["schritte"] == 4
+
+
+# ---- Engine-Wahl (t_ab192c5f: skill web-ui-testing, Chromium bleibt Default) --------
+def test_engines_listet_alle_drei():
+    assert browser_lauf.ENGINES == ("chromium", "firefox", "webkit")
+
+
+def test_launch_engine_dispatcht_auf_die_angefragte_engine():
+    class FakeEngine:
+        def __init__(self, name):
+            self.name = name
+
+        def launch(self, **kw):
+            return ("launched", self.name, kw)
+
+    class FakeP:
+        chromium = FakeEngine("chromium")
+        firefox = FakeEngine("firefox")
+        webkit = FakeEngine("webkit")
+
+    p = FakeP()
+    assert browser_lauf._launch_engine(p, "chromium") == ("launched", "chromium", {})
+    assert browser_lauf._launch_engine(p, "firefox") == ("launched", "firefox", {})
+    assert browser_lauf._launch_engine(p, "webkit") == ("launched", "webkit", {})
+
+
+def test_beobachter_und_text_persona_browser_koennen_jede_engine_nehmen(stack, tmp_path):
+    """Nur der Beobachter und der textgetriebene (nicht-stationen) Persona-Browser
+    nehmen --engine: der audiogetriebene Stationen-Persona-Browser bleibt
+    Chromium-only (Chromiums --use-file-for-fake-audio-capture hat keine
+    Firefox/WebKit-Entsprechung)."""
+    basis, token, pfad = stack
+    for engine in browser_lauf.ENGINES:
+        with sync_playwright() as p:
+            browser = browser_lauf._launch_engine(p, engine)
+            context = browser.new_context()
+            seite = context.new_page()
+            seite.goto(f"{basis}/g/{token}")
+            assert seite.title() is not None
+            browser.close()

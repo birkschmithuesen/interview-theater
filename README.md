@@ -1,5 +1,12 @@
 # interview-theater
 
+> **Frozen (2026-11-12).** No active development here. The last state used
+> live is tagged [`padua-2026-final`](https://github.com/birkschmithuesen/interview-theater/tree/padua-2026-final) (Padua
+> workshop, October 2026). InScribe is being ported as a skillset onto
+> [CoThinker](https://cothinker.eu); this repository stays readable as the
+> reference for its prompts, phases and dramaturgy. Project page:
+> [artesmobiles.art/inscribe](https://artesmobiles.art/inscribe).
+
 **A chat bot that helps an amateur theatre group turn its own interviews
 into a play** — it transcribes, condenses, remembers what the group
 decides, and drafts scene text on request. The group always decides; the
